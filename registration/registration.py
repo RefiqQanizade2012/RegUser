@@ -1,8 +1,10 @@
 import sqlite3
+import os
 
 DB_NAME = 'users.db'
 
 def create_db():
+    """Создание базы данных и таблицы пользователей."""
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute('''
@@ -14,41 +16,44 @@ def create_db():
         ''')
         conn.commit()
 
+
 def add_user(username, email, password):
+    """Добавление нового пользователя в базу."""
     try:
         with sqlite3.connect(DB_NAME) as conn:
             cursor = conn.cursor()
-            cursor.execute('INSERT INTO users (username, email, password) VALUES (?, ?, ?)', (username, email, password))
+            cursor.execute('INSERT INTO users (username, email, password) VALUES (?, ?, ?)',
+                           (username, email, password))
             conn.commit()
-        return True
+        return "Новый пользователь успешно добавлен."
     except sqlite3.IntegrityError:
-        return False
+        return "Пользователь уже существует."
+
 
 def authenticate_user(username, password):
+    """Проверка логина и пароля пользователя."""
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute('SELECT * FROM users WHERE username=? AND password=?', (username, password))
         return cursor.fetchone() is not None
 
+
 def display_users():
+    """Вывод всех пользователей (логин + email)."""
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
         cursor.execute('SELECT username, email FROM users')
-        for user in cursor.fetchall():
+        users = cursor.fetchall()
+        for user in users:
             print(f"Логин: {user[0]}, Электронная почта: {user[1]}")
+    return users
 
-
-def user_choice():
-    print("\n1. Авторизоваться")
-    print("2. Зарегистрироваться")
-    choice = input("Введите ваш выбор (1/2): ")
-    return choice
 
 def main():
     create_db()
-    display_users()  # Показать список пользователей перед выбором действия
-
-    choice = user_choice()
+    print("\n1. Авторизоваться")
+    print("2. Зарегистрироваться")
+    choice = input("Введите ваш выбор (1/2): ")
 
     if choice == '1':
         username = input("Введите логин: ")
@@ -59,11 +64,12 @@ def main():
             print("Неверный логин или пароль.")
     elif choice == '2':
         username = input("Введите логин нового пользователя: ")
-        email = input("Введите адрес электронной почты нового пользователя: ")
-        password = input("Введите пароль нового пользователя: ")
-        add_user(username, email, password)
+        email = input("Введите адрес электронной почты: ")
+        password = input("Введите пароль: ")
+        print(add_user(username, email, password))
     else:
-        print("Неверный ввод. Пожалуйста, введите 1 для авторизации или 2 для регистрации.")
+        print("Неверный ввод.")
 
 if __name__ == "__main__":
     main()
+
